@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>루미를 내 테이블에</title>
+<meta name="description" content="폰 카메라로 테이블 위에 루미를 불러 같이 사진을 찍어 보세요.">
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.1.0/model-viewer.min.js"></script>
+<style>
+  :root {
+    --cream: #fbf5ec;
+    --cream-2: #f3e7d6;
+    --ink: #4a3a2e;
+    --ink-soft: #8a7766;
+    --pink: #e9967f;
+    --pink-dark: #d97c64;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: linear-gradient(180deg, var(--cream) 0%, var(--cream-2) 100%);
+    color: var(--ink);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    display: flex; flex-direction: column; min-height: 100dvh;
+    word-break: keep-all;
+  }
+  header { padding: 22px 20px 4px; text-align: center; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+  header p { margin: 6px 0 0; font-size: 14px; color: var(--ink-soft); }
+  .stage { position: relative; flex: 1; min-height: 360px; }
+  model-viewer {
+    width: 100%; height: 100%; min-height: 360px;
+    background: transparent;
+    --poster-color: transparent;
+    --progress-bar-color: var(--pink);
+  }
+  .cta { display: flex; justify-content: center; padding: 6px 20px 2px; min-height: 58px; }
+  .ar-btn {
+    border: 0; border-radius: 999px; padding: 15px 26px;
+    background: var(--pink); color: #fff; font: inherit; font-size: 17px; font-weight: 700;
+    box-shadow: 0 6px 18px rgba(217, 124, 100, .35);
+    display: none; align-items: center; gap: 8px; white-space: nowrap; cursor: pointer;
+  }
+  .ar-btn:active { background: var(--pink-dark); transform: scale(.98); }
+  .ar-btn svg { width: 20px; height: 20px; }
+  .no-ar {
+    align-self: center;
+    background: rgba(255,255,255,.85); border-radius: 999px; padding: 10px 18px;
+    font-size: 14px; color: var(--ink-soft); white-space: nowrap; display: none;
+  }
+  .steps { list-style: none; margin: 0; padding: 14px 20px 6px; display: grid; gap: 10px; max-width: 460px; margin-inline: auto; width: 100%; }
+  .steps li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.45; }
+  .steps b {
+    flex: none; width: 26px; height: 26px; border-radius: 50%;
+    background: #fff; color: var(--pink-dark); display: grid; place-items: center; font-size: 14px;
+    box-shadow: 0 1px 3px rgba(74,58,46,.12);
+  }
+  footer { text-align: center; font-size: 12px; color: var(--ink-soft); padding: 10px 0 calc(14px + env(safe-area-inset-bottom)); }
+</style>
+</head>
+<body>
+  <header>
+    <h1>루미를 내 테이블에</h1>
+    <p>손가락으로 돌려 보고, 버튼을 누르면 테이블 위에 나타나요</p>
+  </header>
+
+  <div class="stage">
+    <model-viewer id="lumi"
+      src="lumi.glb"
+      alt="하얀 사막여우 루미"
+      ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" ar-scale="auto"
+      camera-controls touch-action="pan-y"
+      auto-rotate auto-rotate-delay="1500" rotation-per-second="24deg"
+      camera-orbit="0deg 78deg auto" field-of-view="30deg"
+      shadow-intensity="1" shadow-softness="0.8"
+      environment-image="neutral" tone-mapping="aces" exposure="0.95">
+      <div slot="ar-button" hidden></div>
+    </model-viewer>
+  </div>
+
+  <div class="cta">
+    <button class="ar-btn" id="arBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V6a2 2 0 0 1 2-2h2M17 4h2a2 2 0 0 1 2 2v2M21 16v2a2 2 0 0 1-2 2h-2M7 20H5a2 2 0 0 1-2-2v-2"/><path d="M12 7l4 2.3v4.6L12 16l-4-2.1V9.3z"/></svg>
+      내 테이블에 루미 놓기
+    </button>
+    <div class="no-ar" id="noAr">폰에서 열면 테이블에 놓는 버튼이 나와요</div>
+  </div>
+
+  <ol class="steps">
+    <li><b>1</b><span>분홍 버튼을 누르고 카메라를 허용해 주세요</span></li>
+    <li><b>2</b><span>폰을 천천히 좌우로 움직여 테이블을 비춰 주세요</span></li>
+    <li><b>3</b><span>루미가 서면 두 손가락으로 크기·방향을 맞추고 사진을 찍어요</span></li>
+  </ol>
+
+  <footer>루미베이커리</footer>
+
+<script type="module">
+  const mv = document.getElementById('lumi');
+  const noAr = document.getElementById('noAr');
+  const arBtn = document.getElementById('arBtn');
+  const show = () => {
+    const ok = mv.canActivateAR;
+    arBtn.style.display = ok ? 'inline-flex' : 'none';
+    noAr.style.display = ok ? 'none' : 'block';
+  };
+  mv.addEventListener('load', show);
+  customElements.whenDefined('model-viewer').then(() => setTimeout(show, 300));
+  arBtn.addEventListener('click', () => mv.activateAR());
+</script>
+</body>
+</html>
