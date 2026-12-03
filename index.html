@@ -16,6 +16,7 @@
     --pink-dark: #d97c64;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; }
   body {
     background: linear-gradient(180deg, var(--cream) 0%, var(--cream-2) 100%);
@@ -24,27 +25,38 @@
     display: flex; flex-direction: column; min-height: 100dvh;
     word-break: keep-all;
   }
+  body.lock { overflow: hidden; }
   header { padding: 22px 20px 4px; text-align: center; }
   header h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
   header p { margin: 6px 0 0; font-size: 14px; color: var(--ink-soft); }
-  .stage { position: relative; flex: 1; min-height: 360px; }
+  .stage { position: relative; flex: 1; min-height: 340px; }
   model-viewer {
-    width: 100%; height: 100%; min-height: 360px;
+    width: 100%; height: 100%; min-height: 340px;
     background: transparent;
     --poster-color: transparent;
     --progress-bar-color: var(--pink);
   }
-  .cta { display: flex; justify-content: center; padding: 6px 20px 2px; min-height: 58px; }
-  .ar-btn {
-    border: 0; border-radius: 999px; padding: 15px 26px;
-    background: var(--pink); color: #fff; font: inherit; font-size: 17px; font-weight: 700;
-    box-shadow: 0 6px 18px rgba(217, 124, 100, .35);
-    display: none; align-items: center; gap: 8px; white-space: nowrap; cursor: pointer;
+  /* AR 화면 안에서만 잠깐 뜨는 안내 (안드로이드 WebXR) */
+  .ar-tip {
+    display: none; position: absolute; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom));
+    transform: translateX(-50%); background: rgba(0,0,0,.62); color: #fff;
+    padding: 11px 18px; border-radius: 999px; font-size: 15px; white-space: nowrap; pointer-events: none;
   }
-  .ar-btn:active { background: var(--pink-dark); transform: scale(.98); }
-  .ar-btn svg { width: 20px; height: 20px; }
+  model-viewer[ar-status="object-placed"] .ar-tip { display: block; animation: tipfade 7s forwards; }
+  @keyframes tipfade { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
+
+  .cta { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 6px 20px 2px; }
+  .btn {
+    border: 0; border-radius: 999px; padding: 15px 26px; min-width: 260px; justify-content: center;
+    font: inherit; font-size: 17px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; cursor: pointer;
+  }
+  .btn svg { width: 20px; height: 20px; flex: none; }
+  .btn:active { transform: scale(.98); }
+  .ar-btn { background: var(--pink); color: #fff; box-shadow: 0 6px 18px rgba(217, 124, 100, .35); display: none; }
+  .ar-btn:active { background: var(--pink-dark); }
+  .cam-btn { background: #fff; color: var(--pink-dark); box-shadow: 0 0 0 2px var(--pink) inset, 0 4px 12px rgba(74,58,46,.08); display: none; }
   .no-ar {
-    align-self: center;
     background: rgba(255,255,255,.85); border-radius: 999px; padding: 10px 18px;
     font-size: 14px; color: var(--ink-soft); white-space: nowrap; display: none;
   }
@@ -55,7 +67,56 @@
     background: #fff; color: var(--pink-dark); display: grid; place-items: center; font-size: 14px;
     box-shadow: 0 1px 3px rgba(74,58,46,.12);
   }
+  .steps strong { color: var(--pink-dark); }
   footer { text-align: center; font-size: 12px; color: var(--ink-soft); padding: 10px 0 calc(14px + env(safe-area-inset-bottom)); }
+
+  /* ---------- 카메라 사진 모드 ---------- */
+  .cam { position: fixed; inset: 0; z-index: 50; background: #111; overflow: hidden; touch-action: none; }
+  .cam.no-cam { background: linear-gradient(180deg, var(--cream) 0%, var(--cream-2) 100%); }
+  .cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .cam video.mirror { transform: scaleX(-1); }
+  .cam model-viewer { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; }
+  .cam-top {
+    position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: center;
+    padding: calc(12px + env(safe-area-inset-top)) 14px 0;
+  }
+  .cam-icon, .cam-pill {
+    border: 0; background: rgba(0,0,0,.45); color: #fff; font: inherit; cursor: pointer;
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+  .cam-icon { width: 44px; height: 44px; border-radius: 50%; font-size: 20px; line-height: 1; }
+  .cam-pill { height: 40px; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 600; }
+  .cam-hint {
+    position: absolute; left: 50%; top: calc(66px + env(safe-area-inset-top)); transform: translateX(-50%);
+    margin: 0; background: rgba(0,0,0,.45); color: #fff; padding: 8px 14px; border-radius: 999px;
+    font-size: 14px; line-height: 1.4; pointer-events: none; width: max-content; max-width: calc(100% - 24px); text-align: center;
+  }
+  .cam-bottom {
+    position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center;
+    padding: 0 0 calc(26px + env(safe-area-inset-bottom));
+  }
+  .shutter {
+    width: 76px; height: 76px; border-radius: 50%; border: 5px solid rgba(255,255,255,.95);
+    background: rgba(255,255,255,.35); padding: 0; cursor: pointer; box-shadow: 0 2px 12px rgba(0,0,0,.25);
+  }
+  .shutter::after { content: ""; display: block; margin: 5px; height: calc(100% - 10px); border-radius: 50%; background: #fff; }
+  .shutter:active::after { transform: scale(.9); }
+  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .flash.on { opacity: .85; transition: none; }
+  .result {
+    position: absolute; inset: 0; background: rgba(20,16,13,.94); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px;
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+  }
+  .result img { max-width: 100%; max-height: calc(100% - 130px); border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.4); -webkit-touch-callout: default; }
+  .result-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .result-btns button {
+    border: 0; border-radius: 999px; padding: 13px 22px; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+  .r-save { background: var(--pink); color: #fff; }
+  .r-send { background: #fff; color: var(--pink-dark); }
+  .r-again { background: rgba(255,255,255,.14); color: #fff; }
+  .r-tip { margin: 0; color: rgba(255,255,255,.75); font-size: 13px; text-align: center; }
 </style>
 </head>
 <body>
@@ -75,37 +136,242 @@
       shadow-intensity="1" shadow-softness="0.8"
       environment-image="neutral" tone-mapping="aces" exposure="0.95">
       <div slot="ar-button" hidden></div>
+      <div class="ar-tip">사진은 화면 캡처로 · 전원 + 볼륨 아래</div>
     </model-viewer>
   </div>
 
   <div class="cta">
-    <button class="ar-btn" id="arBtn" type="button">
+    <button class="btn ar-btn" id="arBtn" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V6a2 2 0 0 1 2-2h2M17 4h2a2 2 0 0 1 2 2v2M21 16v2a2 2 0 0 1-2 2h-2M7 20H5a2 2 0 0 1-2-2v-2"/><path d="M12 7l4 2.3v4.6L12 16l-4-2.1V9.3z"/></svg>
       내 테이블에 루미 놓기
+    </button>
+    <button class="btn cam-btn" id="camBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+      루미랑 사진 찍기
     </button>
     <div class="no-ar" id="noAr">폰에서 열면 테이블에 놓는 버튼이 나와요</div>
   </div>
 
   <ol class="steps">
-    <li><b>1</b><span>분홍 버튼을 누르고 카메라를 허용해 주세요</span></li>
-    <li><b>2</b><span>폰을 천천히 좌우로 움직여 테이블을 비춰 주세요</span></li>
-    <li><b>3</b><span>루미가 서면 두 손가락으로 크기·방향을 맞추고 사진을 찍어요</span></li>
+    <li><b>1</b><span><strong>테이블에 놓기</strong> · 카메라를 허용하고 폰을 천천히 움직여 테이블을 비추면 루미가 서요</span></li>
+    <li><b>2</b><span>이 화면은 화면 캡처로 찍어요 · 갤럭시는 전원 + 볼륨 아래, 아이폰은 아래 흰 셔터</span></li>
+    <li><b>3</b><span><strong>사진 찍기</strong> · 카메라 화면에 루미가 올라와요. 셔터를 누르면 바로 저장할 수 있어요</span></li>
   </ol>
 
   <footer>루미베이커리</footer>
 
+  <!-- 카메라 사진 모드 -->
+  <div class="cam" id="cam" hidden>
+    <video id="camVideo" playsinline muted autoplay></video>
+    <model-viewer id="camLumi" alt="카메라 위의 루미"
+      camera-controls touch-action="none" interaction-prompt="none"
+      camera-orbit="0deg 82deg 150%" min-camera-orbit="auto 25deg 35%" max-camera-orbit="auto 110deg 450%"
+      field-of-view="30deg"
+      shadow-intensity="1" shadow-softness="0.6"
+      environment-image="neutral" tone-mapping="aces" exposure="0.95"></model-viewer>
+    <div class="cam-top">
+      <button class="cam-icon" id="camClose" type="button" aria-label="닫기">✕</button>
+      <button class="cam-pill" id="camFlip" type="button">셀카로</button>
+    </div>
+    <p class="cam-hint" id="camHint">한 손가락으로 돌리고, 두 손가락으로 크기·자리를 맞춰요</p>
+    <div class="cam-bottom"><button class="shutter" id="shutter" type="button" aria-label="사진 찍기"></button></div>
+    <div class="flash" id="flash"></div>
+    <div class="result" id="result" hidden>
+      <img id="shot" alt="루미랑 찍은 사진">
+      <div class="result-btns">
+        <button class="r-again" id="again" type="button">다시 찍기</button>
+        <button class="r-send" id="send" type="button" hidden>보내기</button>
+        <button class="r-save" id="save" type="button">사진 저장</button>
+      </div>
+      <p class="r-tip" id="saveTip"></p>
+    </div>
+  </div>
+
 <script type="module">
-  const mv = document.getElementById('lumi');
-  const noAr = document.getElementById('noAr');
-  const arBtn = document.getElementById('arBtn');
+  const $ = (id) => document.getElementById(id);
+  const mv = $('lumi'), arBtn = $('arBtn'), camBtn = $('camBtn'), noAr = $('noAr');
+
+  // ---- AR 버튼 ----
   const show = () => {
     const ok = mv.canActivateAR;
     arBtn.style.display = ok ? 'inline-flex' : 'none';
     noAr.style.display = ok ? 'none' : 'block';
   };
   mv.addEventListener('load', show);
-  customElements.whenDefined('model-viewer').then(() => setTimeout(show, 300));
+  customElements.whenDefined('model-viewer').then(() => {
+    // 화면이 버벅일 때 해상도를 낮추는 기능을 끔 → 사진(toBlob)이 엉뚱하게 잘리는 문제 방지
+    customElements.get('model-viewer').minimumRenderScale = 1;
+    setTimeout(show, 300);
+  });
   arBtn.addEventListener('click', () => mv.activateAR());
+
+  // ---- 카메라 사진 모드 ----
+  const cam = $('cam'), video = $('camVideo'), camLumi = $('camLumi'), hint = $('camHint');
+  const result = $('result'), shot = $('shot'), saveTip = $('saveTip');
+  const HINT = hint.textContent;
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let canShareFiles = false;
+  try { canShareFiles = !!navigator.canShare?.({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] }); } catch (e) {}
+  let stream = null, facing = 'environment', shotBlob = null, shotUrl = null, busy = false;
+
+  camBtn.style.display = 'inline-flex';
+
+  function stopCamera() {
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    stream = null;
+    video.srcObject = null;
+  }
+
+  async function startCamera() {
+    stopCamera();
+    if (!navigator.mediaDevices?.getUserMedia) return noCamera();
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false,
+      });
+      video.srcObject = stream;
+      video.classList.toggle('mirror', facing === 'user');
+      await video.play().catch(() => {});
+      cam.classList.remove('no-cam');
+      hint.textContent = HINT;
+    } catch (e) {
+      noCamera();
+    }
+  }
+
+  function noCamera() {
+    stream = null;
+    cam.classList.add('no-cam');
+    hint.textContent = '카메라를 켤 수 없어요 · 카메라 허용을 확인해 주세요';
+  }
+
+  camBtn.addEventListener('click', () => {
+    if (!camLumi.getAttribute('src')) camLumi.setAttribute('src', 'lumi.glb');
+    cam.hidden = false;
+    result.hidden = true;
+    document.body.classList.add('lock');
+    startCamera();
+  });
+
+  $('camClose').addEventListener('click', () => {
+    cam.hidden = true;
+    result.hidden = true;
+    document.body.classList.remove('lock');
+    stopCamera();
+  });
+
+  $('camFlip').addEventListener('click', () => {
+    facing = facing === 'user' ? 'environment' : 'user';
+    $('camFlip').textContent = facing === 'user' ? '뒤 카메라로' : '셀카로';
+    startCamera();
+  });
+
+  const loadImage = (blob) => new Promise((res, rej) => {
+    const u = URL.createObjectURL(blob);
+    const im = new Image();
+    im.onload = () => { URL.revokeObjectURL(u); res(im); };
+    im.onerror = (e) => { URL.revokeObjectURL(u); rej(e); };
+    im.src = u;
+  });
+
+  // 화면에 보이는 루미 그림을 그대로 가져옴. 못 읽으면 model-viewer의 toBlob으로.
+  async function lumiLayer() {
+    const sc = camLumi.shadowRoot && camLumi.shadowRoot.querySelector('canvas');
+    if (sc && sc.width) {
+      try {
+        const t = document.createElement('canvas');
+        t.width = 96; t.height = 192;
+        const tx = t.getContext('2d');
+        tx.drawImage(sc, 0, 0, t.width, t.height);
+        const a = tx.getImageData(0, 0, t.width, t.height).data;
+        for (let i = 3; i < a.length; i += 4) if (a[i] > 8) return sc;
+      } catch (e) {}
+    }
+    return loadImage(await camLumi.toBlob({ mimeType: 'image/png', idealAspect: false }));
+  }
+
+  async function capture() {
+    const k = Math.min(window.devicePixelRatio || 1, 3);
+    let W = cam.clientWidth * k, H = cam.clientHeight * k;
+    const fit = 2560 / Math.max(W, H);
+    if (fit < 1) { W *= fit; H *= fit; }
+    W = Math.round(W); H = Math.round(H);
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+
+    // 1) 배경 = 카메라 화면 (화면에 보이는 그대로 잘라서)
+    const vw = video.videoWidth, vh = video.videoHeight;
+    if (stream && vw && vh) {
+      const s = Math.max(W / vw, H / vh), sw = W / s, sh = H / s;
+      ctx.save();
+      if (facing === 'user') { ctx.translate(W, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, W, H);
+      ctx.restore();
+    } else {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#fbf5ec'); g.addColorStop(1, '#f3e7d6');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+
+    // 2) 루미 (배경 투명, 그림자 포함)
+    ctx.drawImage(await lumiLayer(), 0, 0, W, H);
+
+    // 3) 작은 가게 이름
+    const fs = Math.round(Math.min(W, H) * 0.038);
+    ctx.font = `700 ${fs}px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = fs * 0.5;
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.fillText('루미베이커리', W - fs, H - fs);
+
+    return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.92));
+  }
+
+  $('shutter').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    const flash = $('flash');
+    flash.classList.add('on');
+    requestAnimationFrame(() => requestAnimationFrame(() => flash.classList.remove('on')));
+    try {
+      shotBlob = await capture();
+      if (shotUrl) URL.revokeObjectURL(shotUrl);
+      shotUrl = URL.createObjectURL(shotBlob);
+      shot.src = shotUrl;
+      $('send').hidden = !(canShareFiles && !isIOS);
+      saveTip.textContent = isIOS
+        ? "공유 창에서 '이미지 저장'을 누르면 사진 앱에 들어가요"
+        : '저장이 안 되면 사진을 꾹 눌러 저장해요';
+      result.hidden = false;
+    } catch (e) {
+      console.error(e);
+      hint.textContent = '사진을 만들지 못했어요 · 한 번 더 눌러 주세요';
+    }
+    busy = false;
+  });
+
+  $('again').addEventListener('click', () => { result.hidden = true; });
+
+  const fileName = () => {
+    const d = new Date(), p = (n) => String(n).padStart(2, '0');
+    return `lumi_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+  };
+  const shotFile = () => new File([shotBlob], fileName(), { type: 'image/jpeg' });
+  const shareShot = async () => {
+    try { await navigator.share({ files: [shotFile()], title: '루미랑 한 장' }); } catch (e) {}
+  };
+
+  $('save').addEventListener('click', () => {
+    if (!shotBlob) return;
+    if (isIOS && canShareFiles) return shareShot();
+    const a = document.createElement('a');
+    a.href = shotUrl; a.download = fileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    saveTip.textContent = '저장했어요 · 갤러리의 다운로드(Download) 앨범에 있어요';
+  });
+  $('send').addEventListener('click', shareShot);
 </script>
 </body>
 </html>
